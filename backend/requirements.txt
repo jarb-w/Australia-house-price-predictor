@@ -1,0 +1,5 @@
+fastapi[standard]
+mysql-connector-python
+kagglehub[pandas-datasets]
+numpy
+scikit-learn

@@ -1,0 +1,4 @@
+.env
+mysql_data/
+frontend/node_modules/
+__pycache__/
