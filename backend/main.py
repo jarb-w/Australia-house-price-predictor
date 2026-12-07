@@ -26,6 +26,7 @@ IMPUTE_FEATURES = ["Landsize", "BuildingArea", "YearBuilt"]
 MEDIANS: dict[str, float] = {}
 
 FEATURES = (CATEGORICAL_FEATURES + NUMERIC_FEATURES + IMPUTE_FEATURES + [f"{c}_missing" for c in IMPUTE_FEATURES])
+USER_INPUT_FEATURES = ["Rooms", "Bathroom", "Car", "Landsize", "BuildingArea", "YearBuilt"]
 
 app = FastAPI()
 app.add_middleware(
@@ -127,6 +128,21 @@ def api_data(limit: int = 20):
     sample = sample.astype(object).where(sample.notna(), None)
     return {"rows": len(df), "columns": list(df.columns), "data": sample.to_dict(orient="records")}
 
+@app.get("/api/data/bounds")
+def api_data_bounds():
+    df = get_df()
+    bounds = {}
+    for col in USER_INPUT_FEATURES:
+        values = df[col].dropna()
+        bounds[col] = {
+            "min": float(values.min()),
+            "max": float(values.max()),
+            "low": float(values.quantile(0.01)),    # 99% of sales are above this
+            "high": float(values.quantile(0.99)),   # 99% of sales are below this
+        }
+    return bounds
+
+
 @app.get("/api/suburbs")
 def api_suburbs():
     lookup = get_suburbs().reset_index()    
@@ -175,4 +191,4 @@ def predict(f: PredictionFeatures):
     X = fill_na(X)   # adds the _missing flags and fills blanks with the training medians
 
     price = float(np.exp(model.predict(X[FEATURES])[0]))
-    return {"predicted_price": round(price), **loc}
+    return price
